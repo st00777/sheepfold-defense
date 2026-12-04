@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>羊圈守夜｜聖經故事守塔小遊戲</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #0d0f1e;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="img/icon-192.png" />
+<link rel="apple-touch-icon" href="img/icon-180.png"/>
+
+	<meta name="theme-color" content="#0d0f1e">
+<!-- 手機上像 app：拉到頂不回彈、不重新整理；點網頁按鈕不閃灰框 -->
+<style>html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }</style>
+<!-- 分享預覽（臉書／LINE／Threads 抓這幾行）：圖要用完整網址 -->
+<meta name="description" content="用聖經故事做的守塔小遊戲：你是夜裡看守羊圈的牧人，放牧人、投石手、石牆、牧羊犬，守住狼、熊、獅子，守到天亮。一夜一段經文，三十夜三章。免費、免安裝、不用登入。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="羊圈守夜｜聖經故事守塔小遊戲">
+<meta property="og:description" content="你是夜裡看守羊圈的牧人。狼、熊、獅子從右邊來，守到天亮。一夜一段經文，三十夜三章。免費、免安裝、手機直接玩。">
+<meta property="og:url" content="https://st00777.github.io/sheepfold-defense/">
+<link rel="canonical" href="https://st00777.github.io/sheepfold-defense/">
+<meta property="og:image" content="https://st00777.github.io/sheepfold-defense/img/cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<!-- 給搜尋引擎：這一頁是一款免費的網頁遊戲（頁面本身是畫布，沒有字可讀，靠這一段與讀取畫面的介紹） -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"羊圈守夜","url":"https://st00777.github.io/sheepfold-defense/","image":"https://st00777.github.io/sheepfold-defense/img/cover.jpg","description":"用聖經故事做的守塔小遊戲：你是夜裡看守羊圈的牧人，放牧人、投石手、石牆、牧羊犬，守住狼、熊、獅子，守到天亮。一夜一段經文，三十夜三章。免費、免安裝、不用登入。","inLanguage":"zh-Hant","genre":["塔防","策略","聖經故事"],"gamePlatform":["網頁瀏覽器","手機瀏覽器"],"applicationCategory":"Game","operatingSystem":"Any","playMode":"SinglePlayer","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"TWD"}}
+</script>
+<!-- 加到主畫面：manifest 給 Android／電腦 Chrome，下面三行給 iPhone／iPad（跟舊版同一份，已經加到主畫面的人不用重加） -->
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="羊圈守夜">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<!-- save.js＝原作的存檔程式（照抄不改，只用來讀舊版玩家的進度）；bridge.js＝讀舊檔、拆舊版離線快取、匿名統計 -->
+<script src="save.js?v=2026.12.04.1"></script>
+<script src="bridge.js?v=2026.12.04.1"></script>
+</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div><!-- 讀取畫面：tools/web_page.py 把這一段塞進匯出頁的 #status（取代 Godot 預設的開機圖）。
+     圖在 web/img/load-*.webp；小提示來自 data/tips.json（["電腦上可以用鍵盤：數字鍵 1～9 選卡，0 或 S 拿鏟子，空白鍵暫停。", "想換成同類更貴的，拿著新卡直接點在舊的上面就好（擋路的換擋路的、射手換射手），不用先鏟，舊的照樣退一半糧。", "腳印出現在哪一排，下一隻就從那排來。", "糧夠的時候，單位左上角會出現「升級」或「修補」，點兩下就好，手上拿著卡也可以。", "場上清空後可以提早叫下一波，多拿一點糧。", "每一波都有期限，時間到了沒清完，下一波照樣來。", "點卡片可以看它的能力，點門口可以看看門的說明。", "飛的敵人會越過牆，也不經過門，要靠射手打下來。", "沒有月亮的夜先點油燈，看得見才守得住。", "站在山上直射的石子會從斜坡上地面敵人的頭頂飛過去，打斜坡要用拋的。", "連著網路完整開過一次之後，沒網路也開得起來，搭車、山上都能守夜。", "可以把遊戲加到手機主畫面：Safari 按分享、Chrome 按選單，選「加入主畫面」，之後點圖示就能開。"]、[0] 由腳本填）。
+     進度條沿用 Godot 外殼的 <progress id="status-progress">，這裡只改樣子、另外讀它的值顯示百分比。 -->
+<style>
+#status { background-color: #0d0f1e; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+#load-stage { position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100vw, 56.25vh); width: min(100vw, 56.25dvh); overflow: hidden; background: #0d0f1e no-repeat top center / cover; }
+#load-stage.wide { background-size: 100% auto; background-position: center 24%; }
+#load-stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 55%; background: linear-gradient(to bottom, rgba(13,15,30,0), rgba(13,15,30,.92) 45%, #0d0f1e); }
+#load-text { position: absolute; left: 7%; right: 7%; bottom: 7%; z-index: 1; color: #fff; text-align: center; }
+#load-title { font-size: clamp(26px, 8vmin, 40px); font-weight: 700; letter-spacing: .12em; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+#load-title { margin: 0; }
+#load-intro { margin: .9em 0 0; font-size: clamp(13px, 3.8vmin, 16px); line-height: 1.6; color: #b4c0e4; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+#load-intro.seen { display: none; }
+#load-tip { margin: 1.1em 0 1.3em; min-height: 4.8em; display: flex; align-items: center; justify-content: center; font-size: clamp(15px, 4.4vmin, 19px); line-height: 1.6; color: #d1dbf5; transition: opacity .35s; }
+#load-tip b { color: #ffd166; font-weight: 600; margin-right: .5em; white-space: nowrap; }
+#load-pct { margin-top: .6em; font-size: 14px; color: #99a6cc; min-height: 1.4em; }
+#status #status-progress { position: static; display: block; width: 100%; height: 10px; margin: 0; appearance: none; -webkit-appearance: none; border: 0; border-radius: 5px; overflow: hidden; background: rgba(255,255,255,.14); }
+#status-progress::-webkit-progress-bar { background: rgba(255,255,255,.14); }
+#status-progress::-webkit-progress-value { background: #ffd166; border-radius: 5px; }
+#status-progress::-moz-progress-bar { background: #ffd166; border-radius: 5px; }
+#status #status-notice { position: relative; z-index: 2; }
+@media (prefers-reduced-motion: reduce) { #load-tip { transition: none; } }
+</style>
+<div id="load-stage">
+	<div id="load-text">
+		<h1 id="load-title">羊圈守夜</h1>
+		<!-- 介紹：第一次來的人看得到（之後換成只有小提示），搜尋引擎也靠這一段知道這是什麼遊戲 -->
+		<p id="load-intro">聖經故事守塔小遊戲。你是夜裡看守羊圈的牧人，帶著投石手、石牆和牧羊犬，擋住狼、熊、獅子，守到天亮。三章三十夜，每一夜一段經文。免費、免安裝，手機直接玩。</p>
+		<div id="load-tip"></div>
+		<div id="load-bar"></div>
+		<div id="load-pct">正在點燈……</div>
+	</div>
+</div>
+<script>
+(function () {
+	var tips = ["電腦上可以用鍵盤：數字鍵 1～9 選卡，0 或 S 拿鏟子，空白鍵暫停。", "想換成同類更貴的，拿著新卡直接點在舊的上面就好（擋路的換擋路的、射手換射手），不用先鏟，舊的照樣退一半糧。", "腳印出現在哪一排，下一隻就從那排來。", "糧夠的時候，單位左上角會出現「升級」或「修補」，點兩下就好，手上拿著卡也可以。", "場上清空後可以提早叫下一波，多拿一點糧。", "每一波都有期限，時間到了沒清完，下一波照樣來。", "點卡片可以看它的能力，點門口可以看看門的說明。", "飛的敵人會越過牆，也不經過門，要靠射手打下來。", "沒有月亮的夜先點油燈，看得見才守得住。", "站在山上直射的石子會從斜坡上地面敵人的頭頂飛過去，打斜坡要用拋的。", "連著網路完整開過一次之後，沒網路也開得起來，搭車、山上都能守夜。", "可以把遊戲加到手機主畫面：Safari 按分享、Chrome 按選單，選「加入主畫面」，之後點圖示就能開。"], desktopOnly = [0];
+	var stage = document.getElementById('load-stage');
+	var tipBox = document.getElementById('load-tip');
+	var pct = document.getElementById('load-pct');
+	var bar = document.getElementById('status-progress');
+	document.getElementById('load-bar').appendChild(bar); // 進度條搬進文字區，Godot 外殼照樣更新它
+
+	// 第一次來看封面，之後隨機一張章節圖
+	var seen = false;
+	try { seen = localStorage.getItem('sf_load_seen') === '1'; localStorage.setItem('sf_load_seen', '1'); } catch (e) {}
+	var pic = seen ? 'img/load-ch' + (1 + Math.floor(Math.random() * 3)) + '.webp' : 'img/load-cover.webp';
+	if (!seen) stage.className = 'wide';
+	if (seen) document.getElementById('load-intro').className = 'seen';
+	stage.style.backgroundImage = 'url(' + pic + ')';
+
+	// 手機上不講鍵盤
+	var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+	var list = tips.filter(function (_t, i) { return !(touch && desktopOnly.indexOf(i) >= 0); });
+	var at = Math.floor(Math.random() * list.length);
+	function show() {
+		tipBox.innerHTML = '';
+		var b = document.createElement('b'); b.textContent = '小提示';
+		tipBox.appendChild(b); tipBox.appendChild(document.createTextNode(list[at % list.length]));
+		tipBox.style.opacity = 1; at++;
+	}
+	show();
+	var turn = setInterval(function () {
+		if (!document.body.contains(stage)) { clearInterval(turn); clearInterval(tick); return; }
+		tipBox.style.opacity = 0; setTimeout(show, 360);
+	}, 5000);
+	var tick = setInterval(function () {
+		if (bar.hasAttribute('value') && bar.max > 0) {
+			var p = Math.floor(bar.value / bar.max * 100);
+			pct.textContent = p >= 100 ? '就快好了……' : '正在點燈…… ' + p + '%';
+		}
+	}, 150);
+})();
+</script>
+
+		</div>
+
+		<script src="engine-a08de66e6e.js"></script>
+		<script>
+const GODOT_CONFIG = {"args": [], "canvasResizePolicy": 2, "emscriptenPoolSize": 8, "ensureCrossOriginIsolationHeaders": true, "executable": "engine-a08de66e6e", "experimentalVK": false, "fileSizes": {"game-1796380007.pck": 40587080, "engine-a08de66e6e.wasm": 39514754}, "focusCanvas": true, "gdextensionLibs": [], "godotPoolSize": 4, "mainPack": "game-1796380007.pck"};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		(window.sheepfoldSW || Promise.resolve()).then(() => engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		})).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
